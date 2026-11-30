@@ -43,7 +43,7 @@ test("rejects unknown and non-string sort directions", async () => {
 
 test("allows either option to use its default independently", async () => {
   const req = await invoke({ sortBy: "title" });
-  assert.deepEqual(req.noteSort, { title: -1, _id: -1 });
+  assert.deepEqual(req.noteSort, { isPinned: -1, title: -1, _id: -1 });
 });
 
 test("sort construction never uses an untrusted field name", () => {

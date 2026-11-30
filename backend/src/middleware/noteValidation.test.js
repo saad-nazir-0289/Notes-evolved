@@ -75,7 +75,7 @@ test("validates search input as a bounded string", async () => {
 });
 test("validates sort fields and directions against allowlists", async () => {
   const req = await invoke(validateNoteSortQuery, { query: { sortBy: "title", sortOrder: "asc" } });
-  assert.deepEqual(req.noteSort, { title: 1, _id: 1 });
+  assert.deepEqual(req.noteSort, { isPinned: -1, title: 1, _id: 1 });
   await assert.rejects(invoke(validateNoteSortQuery, { query: { sortBy: "__proto__" } }), { status: 400 });
   await assert.rejects(invoke(validateNoteSortQuery, { query: { sortOrder: "sideways" } }), { status: 400 });
 });

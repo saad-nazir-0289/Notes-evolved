@@ -145,7 +145,7 @@ test("list and count combine owner scope with search, sort, and pagination", asy
   assert.equal(result.body.meta.pagination.total, 2);
   assert.equal(Note.calls.countFilter.owner, USER_ID);
   assert.deepEqual(Note.calls.filter, Note.calls.countFilter);
-  assert.deepEqual(Note.calls.sort, { title: 1, _id: 1 });
+  assert.deepEqual(Note.calls.sort, { isPinned: -1, title: 1, _id: 1 });
 });
 
 test("another authenticated user cannot read, update, or delete a note", async () => {

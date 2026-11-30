@@ -116,6 +116,8 @@ Product direction: evolve the MERN notes app into a privacy-conscious AI Second 
 
 ## Changelog
 
+- 2026-11-30: Aligned three stale sorting-test expectations with the existing pinned-first sort contract (`isPinned: -1`), covering the independent default, validated sort query, and registered route stack. The implementation is unchanged. Targeted sorting, validation, and authenticated route regression tests passed in an isolated Node.js validation workspace (31/31). The next step remains live MongoDB-backed browser-to-API CRUD verification; resolve legacy note ownership safely before deployment, then implement archive/restore.
+
 - 2026-11-26: Added a default-false pin flag, strict boolean-only pin updates, pinned-first ordering across note lists and searches, an accessible card-level pin/unpin control, regression tests, and API documentation. Archive/restore behavior remains the next feature increment. The legacy owner migration still requires a verified database backup and an offline migration window before deployment to existing data.
 
 - 2026-11-25: Added required per-user note ownership, owner-scoped list/count/search/read/update/delete queries, fail-closed controller checks, cross-account isolation tests, and a dry-run-first legacy migration requiring explicit account selection and confirmation. Automatic migration refuses when multiple accounts exist because legacy ownership cannot be inferred. The migration has not been run against a live database; back up MongoDB, stop the backend, dry-run, then apply only when the tool reports it is safe.
