@@ -176,16 +176,16 @@ function HomePage() {
               />
             </div>
           </div>
-          <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
             <button
               type="button"
-              className="btn btn-sm whitespace-nowrap rounded-lg"
+              className="btn btn-sm min-h-10 shrink-0 whitespace-nowrap rounded-lg"
               onClick={handleArchiveViewChange}
               aria-pressed={archiveView}
             >
               {archiveView ? 'Active notes' : 'Archived notes'}
             </button>
-            <div className="w-full sm:w-48">
+            <div className="min-w-0 flex-1 sm:w-48 sm:flex-none">
             <label className="sr-only" htmlFor="note-sort">Sort notes</label>
             <select
               id="note-sort"
