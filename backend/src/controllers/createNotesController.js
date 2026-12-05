@@ -14,7 +14,11 @@ const getOwnerId = (req) => {
 
 export const createNotesController = (Note) => ({
   getNotes: asyncHandler(async (req, res) => {
-    const filter = { owner: getOwnerId(req), ...createNoteSearchFilter(req.noteSearchTerm) };
+    const filter = {
+      owner: getOwnerId(req),
+      isArchived: req.noteArchived === true ? true : { $ne: true },
+      ...createNoteSearchFilter(req.noteSearchTerm),
+    };
     const sort = req.noteSort ?? createNoteSort();
     const requestedPage = req.notePagination?.page ?? 1;
     const limit = req.notePagination?.limit ?? NOTE_DEFAULT_PAGE_SIZE;

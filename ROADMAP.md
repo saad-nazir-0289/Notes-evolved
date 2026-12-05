@@ -48,9 +48,9 @@ Product direction: evolve the MERN notes app into a privacy-conscious AI Second 
   - [x] Add a dry-run-first migration that assigns only missing/null owners when exactly one registered account exists, and requires a matching confirmation before writes.
   - [ ] If multiple accounts exist, manually map ownerless notes using verified ownership evidence; do not infer or bulk-assign ownership.
   - [ ] Execute the migration on the target database after a verified backup and while the backend is stopped, before deploying this version to existing data.
-- [ ] Add pin and archive behavior.
+- [x] Add pin and archive behavior.
   - [x] Pin and unpin notes through owner-scoped updates; pinned notes appear first in lists and search results.
-  - [ ] Archive and restore notes through owner-scoped filters and controls.
+  - [x] Archive and restore notes through owner-scoped filters and controls; active filters retain legacy documents without an archive flag.
 - [ ] Improve responsive and accessible UI behavior.
 - [ ] Verify loading and empty states across all CRUD flows.
 
@@ -115,6 +115,8 @@ Product direction: evolve the MERN notes app into a privacy-conscious AI Second 
 - [ ] Publish a strong README and architecture documentation.
 
 ## Changelog
+
+- 2026-12-05: Added owner-scoped archive/restore state, strict boolean archive updates and query validation, active/archived list filtering, backwards-compatible active visibility for legacy documents missing the field, frontend view switching and card controls, regression tests, and API documentation. Live MongoDB CRUD verification and legacy migration remain blocked on database access; they are intentionally skipped while independent feature work continues. Next: responsive/accessibility improvements and loading/empty-state verification.
 
 - 2026-11-30: Aligned three stale sorting-test expectations with the existing pinned-first sort contract (`isPinned: -1`), covering the independent default, validated sort query, and registered route stack. The implementation is unchanged. Targeted sorting, validation, and authenticated route regression tests passed in an isolated Node.js validation workspace (31/31). The next step remains live MongoDB-backed browser-to-API CRUD verification; resolve legacy note ownership safely before deployment, then implement archive/restore.
 

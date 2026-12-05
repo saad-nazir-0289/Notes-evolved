@@ -51,6 +51,8 @@ const dispatch = (routes, method, path, { params = {}, body, query = {}, headers
 
 const matchesFilter = (record, filter) => {
   if (!record || String(record.owner ?? "") !== String(filter.owner)) return false;
+  if (filter.isArchived === true && record.isArchived !== true) return false;
+  if (filter.isArchived?.$ne === true && record.isArchived === true) return false;
   if (!filter.$or) return true;
   return filter.$or.some((condition) => Object.entries(condition).some(([field, match]) => (
     new RegExp(match.$regex, match.$options).test(record[field] ?? "")
@@ -162,6 +164,8 @@ test("another authenticated user cannot read, update, or delete a note", async (
   assert.equal(read.statusCode, 404);
   const update = await dispatch(routes, "PUT", "/:id", { params: { id: NOTE_ID }, body: { title: "Stolen" }, headers });
   assert.equal(update.statusCode, 404);
+  const archive = await dispatch(routes, "PUT", "/:id", { params: { id: NOTE_ID }, body: { isArchived: true }, headers });
+  assert.equal(archive.statusCode, 404);
   const remove = await dispatch(routes, "DELETE", "/:id", { params: { id: NOTE_ID }, headers });
   assert.equal(remove.statusCode, 404);
   assert.deepEqual(Note.records.get(NOTE_ID), original);
@@ -177,6 +181,55 @@ test("ownerless legacy notes are invisible until migrated", async () => {
   assert.equal(list.body.meta.pagination.total, 0);
   const read = await dispatch(routes, "GET", "/:id", { params: { id: NOTE_ID } });
   assert.equal(read.statusCode, 404);
+});
+
+test("active and archived lists are owner-scoped and keep legacy notes active", async () => {
+  const { router, routes } = createRouter();
+  const Note = createNoteModel();
+  registerNotesRoutes(router, Note, authOptions);
+  Note.records.set(NOTE_ID, { _id: NOTE_ID, owner: USER_ID, title: "Active", description: "Visible" });
+  Note.records.set("507f1f77bcf86cd799439012", {
+    _id: "507f1f77bcf86cd799439012", owner: USER_ID, title: "Archived", description: "Hidden", isArchived: true,
+  });
+  Note.records.set("507f1f77bcf86cd799439013", {
+    _id: "507f1f77bcf86cd799439013", owner: OTHER_USER_ID, title: "Other archived", description: "Private", isArchived: true,
+  });
+
+  const active = await dispatch(routes, "GET", "/", {});
+  assert.deepEqual(active.body.data.map((item) => item.title), ["Active"]);
+  assert.equal(active.body.meta.pagination.total, 1);
+
+  const archived = await dispatch(routes, "GET", "/", { query: { archived: "true" } });
+  assert.deepEqual(archived.body.data.map((item) => item.title), ["Archived"]);
+  assert.equal(archived.body.meta.pagination.total, 1);
+});
+
+test("archive and restore are boolean-only owner-scoped updates", async () => {
+  const { router, routes } = createRouter();
+  const Note = createNoteModel();
+  registerNotesRoutes(router, Note, authOptions);
+  Note.records.set(NOTE_ID, { _id: NOTE_ID, owner: USER_ID, title: "Keep", description: "Details" });
+
+  const archived = await dispatch(routes, "PUT", "/:id", { params: { id: NOTE_ID }, body: { isArchived: true } });
+  assert.equal(archived.statusCode, 200);
+  assert.equal(archived.body.data.isArchived, true);
+  assert.equal((await dispatch(routes, "GET", "/", {})).body.meta.pagination.total, 0);
+  assert.equal((await dispatch(routes, "GET", "/", { query: { archived: "true" } })).body.data[0].title, "Keep");
+
+  const restored = await dispatch(routes, "PUT", "/:id", { params: { id: NOTE_ID }, body: { isArchived: false } });
+  assert.equal(restored.statusCode, 200);
+  assert.equal(restored.body.data.isArchived, false);
+  assert.equal((await dispatch(routes, "GET", "/", {})).body.data[0].title, "Keep");
+});
+
+test("archive filters and archive body values reject non-boolean input", async () => {
+  const { router, routes } = createRouter();
+  const Note = createNoteModel();
+  registerNotesRoutes(router, Note, authOptions);
+  const invalidFilter = await dispatch(routes, "GET", "/", { query: { archived: "yes" } });
+  assert.equal(invalidFilter.statusCode, 400);
+  const invalidBody = await dispatch(routes, "PUT", "/:id", { params: { id: NOTE_ID }, body: { isArchived: "true" } });
+  assert.equal(invalidBody.statusCode, 400);
 });
 
 test("routes reject owner injection, invalid pagination, and missing bearer tokens", async () => {

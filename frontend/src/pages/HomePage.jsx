@@ -20,6 +20,8 @@ function HomePage() {
     fetchError,
     fetchNotes,
     sortOptions,
+    archiveView,
+    changeArchiveView,
     searchResults,
     searchPagination,
     searchLoading,
@@ -111,6 +113,27 @@ function HomePage() {
     }
   }
 
+  const handleArchiveViewChange = () => {
+    if (searchTimerRef.current) {
+      window.clearTimeout(searchTimerRef.current)
+      searchTimerRef.current = null
+    }
+    setSearchDebouncing(false)
+    if (isSearching) searchNotes(searchTerm, sortOptions, 1, !archiveView)
+    else changeArchiveView(!archiveView)
+  }
+
+  const handleToggleArchive = async (note) => {
+    try {
+      clearRateLimit()
+      await updateNote(note.id, { isArchived: !note.isArchived })
+      toast.success(note.isArchived ? 'Note restored' : 'Note archived')
+    } catch (error) {
+      if (handleRateLimitError(error)) return
+      toast.error('Unable to update archive status')
+    }
+  }
+
   const handleTogglePin = async (note) => {
     try {
       clearRateLimit()
@@ -153,7 +176,16 @@ function HomePage() {
               />
             </div>
           </div>
-          <div className="w-full sm:w-48">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <button
+              type="button"
+              className="btn btn-sm whitespace-nowrap rounded-lg"
+              onClick={handleArchiveViewChange}
+              aria-pressed={archiveView}
+            >
+              {archiveView ? 'Active notes' : 'Archived notes'}
+            </button>
+            <div className="w-full sm:w-48">
             <label className="sr-only" htmlFor="note-sort">Sort notes</label>
             <select
               id="note-sort"
@@ -165,6 +197,7 @@ function HomePage() {
                 <option key={option.value} value={option.value}>{option.label}</option>
               ))}
             </select>
+            </div>
           </div>
         </div>
 
@@ -183,6 +216,8 @@ function HomePage() {
                 <div className="mt-3 flex items-center justify-between">
                   <div className="loading-shimmer h-3 w-24 rounded-md" />
                   <div className="flex gap-2">
+                    <div className="loading-shimmer h-6 w-6 rounded-lg" />
+                    <div className="loading-shimmer h-6 w-6 rounded-lg" />
                     <div className="loading-shimmer h-6 w-6 rounded-lg" />
                     <div className="loading-shimmer h-6 w-6 rounded-lg" />
                   </div>
@@ -216,7 +251,13 @@ function HomePage() {
           <MotionDiv layout className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
             <AnimatePresence mode="popLayout">
               {displayedNotes.map((note) => (
-                <NoteCard key={note.id} note={note} onDelete={handleDelete} onTogglePin={handleTogglePin} />
+                <NoteCard
+                  key={note.id}
+                  note={note}
+                  onDelete={handleDelete}
+                  onTogglePin={handleTogglePin}
+                  onToggleArchive={handleToggleArchive}
+                />
               ))}
             </AnimatePresence>
           </MotionDiv>
@@ -226,6 +267,10 @@ function HomePage() {
             className="glass-panel mx-auto max-w-md p-4 text-center text-sm text-ink-700"
           >
             No notes match "{searchTerm.trim()}".
+          </MotionDiv>
+        ) : archiveView ? (
+          <MotionDiv role="status" className="glass-panel mx-auto max-w-md p-4 text-center text-sm text-ink-700">
+            No archived notes yet.
           </MotionDiv>
         ) : (
           <EmptyState />

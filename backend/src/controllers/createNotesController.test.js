@@ -56,8 +56,8 @@ test("list endpoint scopes both count and page queries to the authenticated owne
   assert.deepEqual(calls.sort, { isPinned: -1, createdAt: -1, _id: -1 });
   assert.equal(calls.skip, 0);
   assert.equal(calls.limit, 12);
-  assert.deepEqual(calls.countFilter, { owner: USER_ID });
-  assert.deepEqual(calls.filter, { owner: USER_ID });
+  assert.deepEqual(calls.countFilter, { owner: USER_ID, isArchived: { $ne: true } });
+  assert.deepEqual(calls.filter, { owner: USER_ID, isArchived: { $ne: true } });
 });
 
 test("list endpoint combines owner scope with search for count and page queries", async () => {
@@ -71,6 +71,7 @@ test("list endpoint combines owner scope with search for count and page queries"
   assert.deepEqual(calls.filter, calls.countFilter);
   assert.deepEqual(calls.filter, {
     owner: USER_ID,
+    isArchived: { $ne: true },
     $or: [
       { title: { $regex: "project", $options: "i" } },
       { description: { $regex: "project", $options: "i" } },
@@ -80,6 +81,14 @@ test("list endpoint combines owner scope with search for count and page queries"
   assert.equal(calls.skip, 10);
   assert.equal(calls.limit, 10);
   assert.deepEqual(response.body.meta.pagination, { page: 2, limit: 10, total: 40, totalPages: 4 });
+});
+
+test("list endpoint selects only archived notes when requested", async () => {
+  const { model, calls } = createModel();
+  const { response } = await invoke(createNotesController(model).getNotes, { noteArchived: true });
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(calls.countFilter, { owner: USER_ID, isArchived: true });
+  assert.deepEqual(calls.filter, { owner: USER_ID, isArchived: true });
 });
 
 test("list endpoint clamps pages after the owner's collection shrinks", async () => {

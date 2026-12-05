@@ -76,13 +76,28 @@ export const validateNotePaginationQuery = (req, _res, next) => {
   return next();
 };
 
+export const validateNoteArchiveQuery = (req, _res, next) => {
+  const archived = req.query?.archived;
+  if (archived === undefined) {
+    req.noteArchived = false;
+    return next();
+  }
+  if (typeof archived !== "string" || !["true", "false"].includes(archived)) {
+    return next(badRequest("Archived filter must be either true or false"));
+  }
+  req.noteArchived = archived === "true";
+  return next();
+};
+
 export const validateNoteBody = ({ partial = false } = {}) => (req, _res, next) => {
   const body = req.body;
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return next(badRequest("Request body must be a JSON object"));
   }
   const fields = Object.keys(body);
-  const allowedFields = new Set(partial ? ["title", "description", "isPinned"] : ["title", "description"]);
+  const allowedFields = new Set(partial
+    ? ["title", "description", "isPinned", "isArchived"]
+    : ["title", "description"]);
   const unsupportedField = fields.find((field) => !allowedFields.has(field));
   if (unsupportedField) {
     return next(badRequest(`Unsupported note field: ${unsupportedField}`));
@@ -97,11 +112,11 @@ export const validateNoteBody = ({ partial = false } = {}) => (req, _res, next) 
     if (!Object.prototype.hasOwnProperty.call(body, field)) {
       return next(badRequest(`${field} is required`));
     }
-    if (field === "isPinned") {
+    if (field === "isPinned" || field === "isArchived") {
       if (typeof body[field] !== "boolean") {
-        return next(badRequest("isPinned must be a boolean"));
+        return next(badRequest(`${field} must be a boolean`));
       }
-      normalizedBody.isPinned = body.isPinned;
+      normalizedBody[field] = body[field];
       continue;
     }
     if (typeof body[field] !== "string") {

@@ -1,12 +1,12 @@
 import { motion } from 'framer-motion'
-import { Pencil, Pin, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, Pencil, Pin, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { formatNoteDate } from '../utils/date'
 
 const MotionArticle = motion.article
 const MotionDiv = motion.div
 
-function NoteCard({ note, onDelete, onTogglePin }) {
+function NoteCard({ note, onDelete, onTogglePin, onToggleArchive }) {
   return (
     <MotionArticle
       layout
@@ -31,6 +31,18 @@ function NoteCard({ note, onDelete, onTogglePin }) {
         <span className="text-xs font-medium text-ink-500 sm:text-sm">{formatNoteDate(note.createdAt)}</span>
 
         <div className="flex items-center gap-2">
+          <MotionDiv whileTap={{ scale: 0.92 }}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-xs rounded-lg text-ink-700 hover:bg-brand-50 hover:text-brand-700"
+              onClick={() => onToggleArchive(note)}
+              aria-label={note.isArchived ? `Restore ${note.title}` : `Archive ${note.title}`}
+              aria-pressed={note.isArchived}
+              title={note.isArchived ? 'Restore note' : 'Archive note'}
+            >
+              {note.isArchived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
+            </button>
+          </MotionDiv>
           <MotionDiv whileTap={{ scale: 0.92 }}>
             <button
               type="button"

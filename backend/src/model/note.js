@@ -15,6 +15,10 @@ const noteSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  isArchived: {
+    type: Boolean,
+    default: false,
+  },
   title: {
     type: String,
     required: true,

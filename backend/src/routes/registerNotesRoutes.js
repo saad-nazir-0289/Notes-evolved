@@ -6,12 +6,13 @@ import {
   validateNoteSearchQuery,
   validateNoteSortQuery,
   validateNotePaginationQuery,
+  validateNoteArchiveQuery,
 } from "../middleware/noteValidation.js";
 
 export const registerNotesRoutes = (router, Note, { User, jwtSecret } = {}) => {
   const requireAuth = createRequireAuth(User, { jwtSecret });
   const { getNotes, getNote, updateNote, createNote, deleteNote } = createNotesController(Note);
-  router.get("/", requireAuth, validateNoteSearchQuery, validateNoteSortQuery, validateNotePaginationQuery, getNotes);
+  router.get("/", requireAuth, validateNoteSearchQuery, validateNoteSortQuery, validateNotePaginationQuery, validateNoteArchiveQuery, getNotes);
   router.get("/:id", requireAuth, validateNoteId, getNote);
   router.put("/:id", requireAuth, validateNoteId, validateNoteBody({ partial: true }), updateNote);
   router.post("/", requireAuth, validateNoteBody(), createNote);

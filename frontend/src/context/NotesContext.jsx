@@ -25,6 +25,7 @@ export function NotesProvider({ children }) {
   const [searchError, setSearchError] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [sortOptions, setSortOptions] = useState(DEFAULT_SORT_OPTIONS)
+  const [archiveView, setArchiveViewState] = useState(false)
   const hasFetchedRef = useRef(false)
   const sessionVersionRef = useRef(sessionVersion)
   const listRequestRef = useRef(0)
@@ -36,6 +37,7 @@ export function NotesProvider({ children }) {
     searchRequestRef.current += 1
     hasFetchedRef.current = false
     setNotes([])
+    setArchiveViewState(false)
     setNotesPagination(EMPTY_PAGINATION)
     setLoading(false)
     setFetchError(null)
@@ -46,7 +48,7 @@ export function NotesProvider({ children }) {
     setSearchQuery('')
   }, [])
 
-  const fetchNotes = useCallback(async (nextSortOptions = sortOptions, page = 1) => {
+  const fetchNotes = useCallback(async (nextSortOptions = sortOptions, page = 1, nextArchiveView = archiveView) => {
     const requestId = ++listRequestRef.current
     searchRequestRef.current += 1
     setSearchResults(null)
@@ -55,10 +57,11 @@ export function NotesProvider({ children }) {
     setSearchError(null)
     setSearchLoading(false)
     setSortOptions(nextSortOptions)
+    setArchiveViewState(nextArchiveView)
     try {
       setLoading(true)
       setFetchError(null)
-      const result = await getNotes('', nextSortOptions, { page })
+      const result = await getNotes('', nextSortOptions, { page, archived: nextArchiveView })
       if (requestId !== listRequestRef.current) return null
       setNotes(result.notes)
       setNotesPagination(result.pagination)
@@ -72,7 +75,7 @@ export function NotesProvider({ children }) {
     } finally {
       if (requestId === listRequestRef.current) setLoading(false)
     }
-  }, [clearRateLimit, handleRateLimitError, sortOptions])
+  }, [archiveView, clearRateLimit, handleRateLimitError, sortOptions])
 
   useEffect(() => {
     const sessionChanged = sessionVersionRef.current !== sessionVersion
@@ -83,19 +86,20 @@ export function NotesProvider({ children }) {
 
     if (authStatus === 'authenticated' && !hasFetchedRef.current) {
       hasFetchedRef.current = true
-      fetchNotes()
+      fetchNotes(sortOptions, 1, sessionChanged ? false : archiveView)
     } else if (authStatus === 'unauthenticated' && !sessionChanged) {
       resetNotesState()
     }
   }, [authStatus, sessionVersion, fetchNotes, resetNotesState])
 
-  const searchNotes = useCallback(async (query, nextSortOptions = sortOptions, page = 1) => {
+  const searchNotes = useCallback(async (query, nextSortOptions = sortOptions, page = 1, nextArchiveView = archiveView) => {
     const requestId = ++searchRequestRef.current
     const normalizedQuery = query.trim()
     setSearchResults(null)
     setSearchPagination(EMPTY_PAGINATION)
     setSearchError(null)
     setSearchQuery(normalizedQuery)
+    setArchiveViewState(nextArchiveView)
 
     if (!normalizedQuery) {
       setSearchLoading(false)
@@ -108,7 +112,7 @@ export function NotesProvider({ children }) {
     setSearchLoading(true)
 
     try {
-      const result = await getNotes(normalizedQuery, nextSortOptions, { page })
+      const result = await getNotes(normalizedQuery, nextSortOptions, { page, archived: nextArchiveView })
       if (requestId !== searchRequestRef.current) return null
       setSearchResults(result.notes)
       setSearchPagination(result.pagination)
@@ -122,11 +126,17 @@ export function NotesProvider({ children }) {
     } finally {
       if (requestId === searchRequestRef.current) setSearchLoading(false)
     }
-  }, [clearRateLimit, handleRateLimitError, sortOptions])
+  }, [archiveView, clearRateLimit, handleRateLimitError, sortOptions])
+
+  const changeArchiveView = useCallback((nextArchiveView) => {
+    if (nextArchiveView === archiveView) return null
+    if (searchQuery) return searchNotes(searchQuery, sortOptions, 1, nextArchiveView)
+    return fetchNotes(sortOptions, 1, nextArchiveView)
+  }, [archiveView, fetchNotes, searchNotes, searchQuery, sortOptions])
 
   const createNote = useCallback(async ({ title, description }) => {
     const newNote = await createNoteApi({ title, description })
-    await fetchNotes(sortOptions, 1)
+    await fetchNotes(sortOptions, 1, false)
     return newNote
   }, [fetchNotes, sortOptions])
 
@@ -137,17 +147,17 @@ export function NotesProvider({ children }) {
       currentResults?.map((note) => (note.id === id ? updatedNote : note)) ?? currentResults,
     )
 
-    if (searchQuery) await searchNotes(searchQuery, sortOptions, searchPagination.page)
-    else await fetchNotes(sortOptions, notesPagination.page)
+    if (searchQuery) await searchNotes(searchQuery, sortOptions, searchPagination.page, archiveView)
+    else await fetchNotes(sortOptions, notesPagination.page, archiveView)
 
     return updatedNote
-  }, [fetchNotes, notesPagination.page, searchNotes, searchPagination.page, searchQuery, sortOptions])
+  }, [archiveView, fetchNotes, notesPagination.page, searchNotes, searchPagination.page, searchQuery, sortOptions])
 
   const deleteNote = useCallback(async (id) => {
     await deleteNoteApi(id)
-    if (searchQuery) await searchNotes(searchQuery, sortOptions, searchPagination.page)
-    else await fetchNotes(sortOptions, notesPagination.page)
-  }, [fetchNotes, notesPagination, searchNotes, searchPagination, searchQuery, sortOptions])
+    if (searchQuery) await searchNotes(searchQuery, sortOptions, searchPagination.page, archiveView)
+    else await fetchNotes(sortOptions, notesPagination.page, archiveView)
+  }, [archiveView, fetchNotes, notesPagination, searchNotes, searchPagination, searchQuery, sortOptions])
 
   const getNoteById = useCallback((id) => (
     notes.find((note) => note.id === id) ?? searchResults?.find((note) => note.id === id)
@@ -164,6 +174,8 @@ export function NotesProvider({ children }) {
     searchLoading,
     searchError,
     sortOptions,
+    archiveView,
+    changeArchiveView,
     searchNotes,
     getNoteById,
     createNote,
@@ -180,6 +192,8 @@ export function NotesProvider({ children }) {
     searchLoading,
     searchError,
     sortOptions,
+    archiveView,
+    changeArchiveView,
     searchNotes,
     getNoteById,
     createNote,

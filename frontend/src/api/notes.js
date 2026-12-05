@@ -6,6 +6,7 @@ const normalizeNote = (note) => ({
     title: note.title,
     description: note.description,
     isPinned: note.isPinned === true,
+    isArchived: note.isArchived === true,
     createdAt: note.createdAt,
     updatedAt: note.updatedAt,
 })
@@ -18,6 +19,7 @@ export const getNotes = async (searchTerm = "", sortOptions = {}, paginationOpti
         ...sortOptions,
         page,
         limit,
+        ...(paginationOptions.archived ? { archived: "true" } : {}),
     }
     const response = await api.get("/notes", { params })
     const notes = response.data.data.map(normalizeNote)
