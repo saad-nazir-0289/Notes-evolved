@@ -55,6 +55,7 @@ Product direction: evolve the MERN notes app into a privacy-conscious AI Second 
   - [x] Allow the home-page archive/sort toolbar to wrap cleanly on narrow screens.
   - [x] Add visible keyboard focus indicators and honor reduced-motion preferences in CSS and Framer Motion.
 - [ ] Verify loading and empty states across all CRUD flows.
+  - [x] Centralize and regression-test home-list state precedence for loading, rate limits, general errors, populated lists, search-empty, archive-empty, and first-note-empty states.
 
 ## Phase 2 - Organization
 
@@ -117,6 +118,8 @@ Product direction: evolve the MERN notes app into a privacy-conscious AI Second 
 - [ ] Publish a strong README and architecture documentation.
 
 ## Changelog
+
+- 2026-12-06: Centralized home-list loading/error/empty-state selection and added six focused regression tests covering precedence and each empty-state variant. This verifies list/search/archive presentation logic only; create/update/delete and live MongoDB/browser flows remain pending. Next: continue CRUD-state verification with detail and mutation flows.
 
 - 2026-12-05: Improved narrow-screen archive/sort toolbar wrapping, added consistent keyboard-visible focus outlines, and honored reduced-motion preferences for CSS animations/transitions and Framer Motion. Next: verify loading and empty states across CRUD flows.
 

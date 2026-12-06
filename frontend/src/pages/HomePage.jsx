@@ -8,6 +8,7 @@ import NoteCard from '../components/NoteCard'
 import { useNotes } from '../context/useNotes'
 import { useRateLimit } from '../context/useRateLimit'
 import { NOTE_SORT_OPTIONS, parseNoteSortValue } from '../utils/noteSort'
+import { getNotesViewState } from '../utils/notesViewState'
 
 const MotionMain = motion.main
 const MotionDiv = motion.div
@@ -40,6 +41,13 @@ function HomePage() {
   const pagination = isSearching ? searchPagination : notesPagination
   const isLoading = loading || (isSearching && (searchDebouncing || searchLoading))
   const currentError = isSearching ? searchError : fetchError
+  const contentState = getNotesViewState({
+    isLoading,
+    error: currentError,
+    notesCount: displayedNotes.length,
+    isSearching,
+    isArchived: archiveView,
+  })
 
   const refreshListOnMountRef = useRef(
     searchResults !== null || searchLoading || searchError !== null,
@@ -201,7 +209,7 @@ function HomePage() {
           </div>
         </div>
 
-        {isLoading ? (
+        {contentState === 'loading' ? (
           <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
               <div key={index} className="glass-panel overflow-hidden p-4 sm:p-4.5">
@@ -225,7 +233,7 @@ function HomePage() {
               </div>
             ))}
           </div>
-        ) : currentError === 'rate-limit' ? (
+        ) : contentState === 'rate-limit' ? (
           <MotionDiv
             role="status"
             className="glass-panel mx-auto max-w-md p-4 text-center text-sm text-ink-700"
@@ -237,7 +245,7 @@ function HomePage() {
               ? 'Search is temporarily unavailable because too many requests were sent.'
               : 'Notes are temporarily unavailable because too many requests were sent.'}
           </MotionDiv>
-        ) : currentError === 'general' ? (
+        ) : contentState === 'error' ? (
           <MotionDiv
             role="status"
             className="glass-panel mx-auto max-w-md p-4 text-center text-sm text-ink-700"
@@ -247,7 +255,7 @@ function HomePage() {
           >
             {isSearching ? 'Unable to search notes right now.' : 'Unable to load notes right now.'}
           </MotionDiv>
-        ) : displayedNotes.length ? (
+        ) : contentState === 'notes' ? (
           <MotionDiv layout className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
             <AnimatePresence mode="popLayout">
               {displayedNotes.map((note) => (
@@ -261,14 +269,14 @@ function HomePage() {
               ))}
             </AnimatePresence>
           </MotionDiv>
-        ) : isSearching ? (
+        ) : contentState === 'search-empty' ? (
           <MotionDiv
             role="status"
             className="glass-panel mx-auto max-w-md p-4 text-center text-sm text-ink-700"
           >
             No notes match "{searchTerm.trim()}".
           </MotionDiv>
-        ) : archiveView ? (
+        ) : contentState === 'archive-empty' ? (
           <MotionDiv role="status" className="glass-panel mx-auto max-w-md p-4 text-center text-sm text-ink-700">
             No archived notes yet.
           </MotionDiv>
@@ -276,7 +284,7 @@ function HomePage() {
           <EmptyState />
         )}
 
-        {!isLoading && !currentError && pagination.totalPages > 1 && (
+        {!['loading', 'rate-limit', 'error'].includes(contentState) && pagination.totalPages > 1 && (
           <nav
             aria-label="Note pagination"
             className="mt-6 flex flex-wrap items-center justify-center gap-3"
